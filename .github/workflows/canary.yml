@@ -17,8 +17,11 @@ concurrency:
 
 jobs:
   canary:
-    # Pull requests from forks never reach the canary environment
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Forks and Dependabot get no canary secrets. Run it by hand with workflow_dispatch.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     environment: canary
     timeout-minutes: 30
@@ -34,6 +37,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        id: login
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -67,5 +71,5 @@ jobs:
           [[ ${code} -eq 1 && "${output}" == *"warning treated as failure"* ]]
 
       - name: Pause capacity
-        if: always()
+        if: always() && steps.login.outcome == 'success'
         run: ./capacity.sh pause
