@@ -30,7 +30,7 @@ def bind_connection(repo: FabricRepo) -> None:
 
 def log_binding_warning() -> None:
     logging.getLogger("fabric_cicd.items").warning(
-        "Connection ID 'a' not found for semantic model 'm'"
+        "Unexpected connection_id type 'int'; expected str or list. Skipping."
     )
 
 
@@ -148,10 +148,24 @@ def test_fabric_cicd_problem_fails_deploy(
 
     assert main([*DEPLOY, *UPLOAD]) == 1
     err = capsys.readouterr().err
-    assert "Connection ID 'a' not found" in err
+    assert "Unexpected connection_id type 'int'" in err
     assert ("publish stopped" in err) == raises
     assert "Traceback" not in err
     assert fabric.onelake.written == {}
+
+
+# The deploy runs with fabric-cicd's strict semantic model binding and environment mapping.
+def test_deploy_uses_strict_feature_flags(
+    fabric_repo: FabricRepo, fabric: FakeFabric, feature_flags: set[str]
+) -> None:
+    flags_at_deploy: list[set[str]] = []
+    fabric.on_deploy = lambda: flags_at_deploy.append(set(feature_flags))
+
+    assert main(DEPLOY) == 0
+    assert flags_at_deploy[0] >= {
+        "enable_strict_semantic_model_binding",
+        "enable_strict_environment_mapping",
+    }
 
 
 # An error from OneLake fails the upload with a message and no traceback.

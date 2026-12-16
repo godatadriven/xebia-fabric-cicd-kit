@@ -31,6 +31,13 @@ def _change_log_level(level: str) -> None:
     change_log_level(level)
 
 
+def _enable_strict_binding() -> None:
+    """Make fabric-cicd fail the deploy when a semantic model cannot be bound to a connection."""
+    from fabric_cicd import FeatureFlag, append_feature_flag
+
+    append_feature_flag(FeatureFlag.ENABLE_STRICT_SEMANTIC_MODEL_BINDING.value)
+
+
 def run_checks(
     config: DeployConfig,
     target_environment: str | None = None,
@@ -89,6 +96,7 @@ def run_deploy(args: argparse.Namespace) -> int:
         )
         print_warnings(takeover.warnings)
 
+    _enable_strict_binding()
     with collect_fatal_logs() as collected:
         try:
             _deploy_with_config(

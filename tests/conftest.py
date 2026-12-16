@@ -1,9 +1,20 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fabric_cicd import constants
 from helpers import CONFIG, PLATFORM, FabricRepo, FakeCredential, FakeFabric
 
 from fabkit import deploy, uploads, workspaces
+
+
+@pytest.fixture(autouse=True)
+def feature_flags() -> Iterator[set[str]]:
+    """fabric-cicd's global feature flags, restored after each test."""
+    saved = set(constants.FEATURE_FLAG)
+    yield constants.FEATURE_FLAG
+    constants.FEATURE_FLAG.clear()
+    constants.FEATURE_FLAG.update(saved)
 
 
 @pytest.fixture

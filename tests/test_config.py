@@ -1,12 +1,11 @@
 import pytest
 from helpers import CONFIG, PLATFORM, FabricRepo, assert_reported
 
-from fabkit.config import ENVIRONMENT_MAPPED_SETTINGS, check_config, load_deploy_config
+from fabkit.config import check_config, load_deploy_config
 from fabkit.errors import FabkitError, Issue
 
 WORKSPACES = "  workspace:\n    DEV: sales-dev\n    PROD: sales-prod\n"
 EMPTY_SRC = CONFIG.replace("repository_directory: src", "repository_directory: empty")
-PIPELINE = PLATFORM.replace("1111", "2222").replace("Notebook", "DataPipeline")
 
 
 def config_errors(
@@ -34,7 +33,7 @@ def config_errors(
         pytest.param(
             CONFIG.replace("  skip: false\n", "  skip:\n    DEV: false\n"),
             {},
-            ("unpublish.skip", "PROD"),
+            ("fabric-cicd (PROD)", "unpublish.skip"),
             id="skip-per-environment",
         ),
         pytest.param(
@@ -49,7 +48,7 @@ def config_errors(
                 "  parameter:\n    DEV: src/parameter.yml\n",
             ),
             {},
-            ("core.parameter", "PROD"),
+            ("fabric-cicd (PROD)", "core.parameter"),
             id="parameter-per-environment",
         ),
         pytest.param(
@@ -61,33 +60,27 @@ def config_errors(
         pytest.param(
             CONFIG.replace("[Notebook]", "{DEV: [Notebook]}"),
             {},
-            ("core.item_types_in_scope", "PROD"),
+            ("fabric-cicd (PROD)", "core.item_types_in_scope"),
             id="item-types",
         ),
         pytest.param(
             CONFIG + "  exclude_regex:\n    PROD: ^keep_\n",
             {},
-            ("unpublish.exclude_regex", "DEV"),
+            ("fabric-cicd (DEV)", "unpublish.exclude_regex"),
             id="exclude-regex",
         ),
         pytest.param(
             CONFIG + "features:\n  DEV: [enable_hard_delete]\n",
             {},
-            ("features", "PROD"),
+            ("fabric-cicd (PROD)", "'features'"),
             id="features",
         ),
         pytest.param(
             CONFIG
             + "constants:\n  DEFAULT_API_ROOT_URL:\n    DEV: https://api.fabric.microsoft.com\n",
             {},
-            ("constants.DEFAULT_API_ROOT_URL", "PROD"),
+            ("fabric-cicd (PROD)", "constants.DEFAULT_API_ROOT_URL"),
             id="constants",
-        ),
-        pytest.param(
-            CONFIG,
-            {"src/archive/nb.Notebook/.platform": PLATFORM.replace("1111", "2222")},
-            ("Notebook 'nb'", "archive/nb.Notebook"),
-            id="duplicate-item",
         ),
         pytest.param(
             EMPTY_SRC, {"empty/.keep": ""}, ("DEV", "no items", "Notebook"), id="empty-repository"
@@ -125,17 +118,13 @@ def test_config_problem_fails(
             EMPTY_SRC.replace("skip: false", "skip: true"), {"empty/.keep": ""}, id="empty-skipped"
         ),
         pytest.param(
-            CONFIG.replace("[Notebook]", "[Notebook, DataPipeline]"),
-            {"src/nb.DataPipeline/.platform": PIPELINE},
-            id="same-name-other-type",
-        ),
-        pytest.param(
             CONFIG
             + "  exclude_regex:\n    DEV: ^keep_\n    PROD: ^keep_\n"
             + "publish:\n  exclude_regex:\n    DEV: ^tmp_\n    PROD: ^tmp_\n",
             {},
             id="complete-mappings",
         ),
+        pytest.param(CONFIG + "  exclude_regex:\n    DEV: ^keep_\n    PROD: null\n", {}, id="null"),
     ],
 )
 def test_valid_config_passes(fabric_repo: FabricRepo, config: str, files: dict[str, str]) -> None:
@@ -150,6 +139,13 @@ def test_empty_repository_reports_unpublishing_environments(fabric_repo: FabricR
 
     assert_reported(errors, "PROD", "no items")
     assert not any("DEV" in str(e) for e in errors), errors
+
+
+# unpublish.skip set to null runs the unpublish, so an empty repository is reported.
+def test_empty_repository_with_null_skip_fails(fabric_repo: FabricRepo) -> None:
+    config = EMPTY_SRC.replace("skip: false", "skip:\n    DEV: true\n    PROD: null")
+
+    assert_reported(config_errors(fabric_repo, config, {"empty/.keep": ""}), "PROD", "no items")
 
 
 # Environments are the workspace keys; paths resolve relative to the config file.
@@ -171,15 +167,3 @@ def test_unreadable_config_fails(fabric_repo: FabricRepo, content: bytes, messag
 
     with pytest.raises(FabkitError, match=message):
         load_deploy_config(fabric_repo.config)
-
-
-# fabkit checks every setting fabric-cicd warns about when an environment is missing.
-def test_missing_environment_warnings_are_checked() -> None:
-    from fabric_cicd._common._config_validator import _get_config_fields
-
-    warned = {name for *_, name, _, warns in _get_config_fields({}) if warns}
-    checked = {
-        f"{section}.{key}" for section, keys in ENVIRONMENT_MAPPED_SETTINGS.items() for key in keys
-    }
-
-    assert warned - checked == {"features", "constants"}

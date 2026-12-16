@@ -9,10 +9,8 @@ from fabkit.warnings import FATAL_WARNING_PATTERNS, collect_check_logs, collect_
 
 # The texts the pinned fabric-cicd logs, with the f-string fields filled in
 SAMPLES = (
-    "Connection ID 'abc' not found for semantic model 'Sales'",
     "Unexpected connection_id type 'int'; expected str or list. Skipping.",
     "Skipping non-string connection_id list element: 3 (type 'int')",
-    "Failed to bind semantic model 'Sales' to connection 'abc'. Status code: 400",
     "Semantic model 'Sales' specified in parameter.yml not found in repository",
     "Invalid 'semantic_model_binding' type: str. Expected list or dict. Skipping semantic "
     "model binding.",
@@ -34,10 +32,8 @@ def test_fabric_cicd_still_logs_these_texts() -> None:
         inspect.getsource(module) for module in (_semanticmodel, _variablelibrary, fabric_workspace)
     )
     for fragment in (
-        "not found for semantic model",
         "Unexpected connection_id type",
         "Skipping non-string connection_id list element",
-        "Failed to bind semantic model",
         "specified in parameter.yml not found in repository",
         "Invalid 'semantic_model_binding' type",
         "does not match any value sets",

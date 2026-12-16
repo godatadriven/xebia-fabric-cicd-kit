@@ -536,7 +536,7 @@ wheels = [
 
 [[package]]
 name = "fabric-cicd"
-version = "1.5.0"
+version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "azure-identity" },
@@ -548,7 +548,7 @@ dependencies = [
     { name = "urllib3" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/74/a3a0e82b32515b9be69957a376a2e2e9578a0d413a8814852cc99d55adcb/fabric_cicd-1.5.0-py3-none-any.whl", hash = "sha256:8558194ae6c2b15f2afa181a123f2f1d3712d0d974db24d36ef76c16346f1b03", size = 151485, upload-time = "2026-12-02T17:31:38.003Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/76/243cc977cfcd2cdb489e8a4166e051d282aae36e0be63b926922487bfaa1/fabric_cicd-1.6.0-py3-none-any.whl", hash = "sha256:2360df896b288b17d8d138510878b30ff6e8a8364f9b350a888d2f626ce0e03d", size = 160658, upload-time = "2026-12-14T18:25:36.582Z" },
 ]
 
 [[package]]
@@ -1030,7 +1030,7 @@ dev = [
 requires-dist = [
     { name = "azure-identity", specifier = ">=1.19" },
     { name = "azure-storage-file-datalake", specifier = ">=12.25" },
-    { name = "fabric-cicd", specifier = "==1.5.0" },
+    { name = "fabric-cicd", specifier = "==1.6.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
 ]
 

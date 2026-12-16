@@ -11,10 +11,8 @@ from contextlib import contextmanager
 # The item is left unbound, a variable library runs on the wrong value set,
 # or an item removed from the repository stays in the workspace.
 FATAL_WARNING_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"Connection ID .* not found for semantic model", re.IGNORECASE),
     re.compile(r"Unexpected connection_id type", re.IGNORECASE),
     re.compile(r"Skipping non-string connection_id list element", re.IGNORECASE),
-    re.compile(r"Failed to bind semantic model", re.IGNORECASE),
     re.compile(r"Semantic model .* specified in parameter\.yml not found", re.IGNORECASE),
     re.compile(r"Invalid 'semantic_model_binding' type", re.IGNORECASE),
     re.compile(r"does not match any value sets", re.IGNORECASE),
@@ -22,12 +20,11 @@ FATAL_WARNING_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^Failed to unpublish ", re.IGNORECASE),
 )
 
-# fabric-cicd warnings about valid files, or that fabkit reports itself, left out of the report
+# fabric-cicd warnings about valid files, left out of the report
 IGNORED_WARNING_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"Found the reserved environment key", re.IGNORECASE),
     re.compile(r"will be applied for any target environment", re.IGNORECASE),
     re.compile(r"^Override constant ", re.IGNORECASE),
-    re.compile(r"^Environment '.*' not found in ", re.IGNORECASE),
 )
 
 

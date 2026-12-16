@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,20 +11,6 @@ import yaml
 from fabkit.errors import FabkitError, Findings, Issue
 from fabkit.platform_files import read_items
 from fabkit.warnings import collect_check_logs
-
-# Settings fabric-cicd reads per environment, besides features and constants
-ENVIRONMENT_MAPPED_SETTINGS = {
-    "core": ("item_types_in_scope", "parameter"),
-    "publish": (
-        "exclude_regex",
-        "folder_exclude_regex",
-        "folder_path_to_include",
-        "shortcut_exclude_regex",
-        "items_to_include",
-        "skip",
-    ),
-    "unpublish": ("exclude_regex", "items_to_include", "skip"),
-}
 
 
 @dataclass(frozen=True)
@@ -134,11 +119,9 @@ def check_config(config: DeployConfig) -> Findings:
         Issue(config.path, message)
         for message in [
             *_unpublish_errors(config),
-            *_missing_environment_errors(config, environments),
             *_empty_repository_errors(config, directories),
         ]
     ]
-    findings.errors += _duplicate_item_errors(config, directories)
     findings.errors += _unreferenced_parameter_errors(config, directories)
     findings.errors = list(dict.fromkeys(findings.errors))
     findings.warnings = list(dict.fromkeys(findings.warnings))
@@ -147,8 +130,11 @@ def check_config(config: DeployConfig) -> Findings:
 
 def _fabric_cicd_findings(config: DeployConfig, environments: list[str]) -> Findings:
     """fabric-cicd's own config validation, once per environment."""
+    from fabric_cicd import FeatureFlag, append_feature_flag
     from fabric_cicd._common._config_utils import load_config_file
 
+    # A per-environment setting that leaves out an environment fails validation
+    append_feature_flag(FeatureFlag.ENABLE_STRICT_ENVIRONMENT_MAPPING.value)
     findings = Findings()
     for environment in environments:
         messages: list[str] = []
@@ -176,33 +162,12 @@ def _unpublish_errors(config: DeployConfig) -> list[str]:
     ]
 
 
-def _missing_environment_errors(config: DeployConfig, environments: list[str]) -> list[str]:
-    """Per-environment settings that leave out an environment. fabric-cicd skips them there."""
-    mappings = [
-        (f"{section}.{key}", config.section(section).get(key))
-        for section, keys in ENVIRONMENT_MAPPED_SETTINGS.items()
-        for key in keys
-    ]
-    mappings.append(("features", config.raw.get("features")))
-    mappings += [(f"constants.{key}", value) for key, value in config.section("constants").items()]
-
-    errors = []
-    for name, value in mappings:
-        missing = [env for env in environments if isinstance(value, dict) and env not in value]
-        if missing:
-            errors.append(
-                f"{name} is not set for {', '.join(missing)}. fabric-cicd "
-                "ignores the setting for that environment; name every environment."
-            )
-    return errors
-
-
 def _empty_repository_errors(config: DeployConfig, directories: dict[str, Path]) -> list[str]:
     """With unpublish on, a repository without items in scope empties the workspace."""
     errors = []
     for environment, directory in directories.items():
-        # A missing folder is reported by fabric-cicd's own validation
-        if config.value("unpublish", "skip", environment) is not False or not directory.is_dir():
+        # fabric-cicd unpublishes when skip is null. A missing folder is reported by its validation.
+        if config.value("unpublish", "skip", environment) is True or not directory.is_dir():
             continue
         if any(config.in_scope(environment, item.type) for item in read_items(directory)):
             continue
@@ -210,32 +175,9 @@ def _empty_repository_errors(config: DeployConfig, directories: dict[str, Path])
         removed = f"{', '.join(scope)} item" if scope else "item"
         errors.append(
             f"{environment} deploys no items from {directory.name}/, and "
-            f"unpublish.skip is false. The deploy would remove every {removed} from the "
+            f"unpublish.skip is not true. The deploy would remove every {removed} from the "
             "workspace. Add items, or set unpublish.skip to true."
         )
-    return errors
-
-
-def _duplicate_item_errors(config: DeployConfig, directories: dict[str, Path]) -> list[Issue]:
-    """Items in scope sharing a type and name, reported on each. fabric-cicd deploys only one."""
-    errors = []
-    for environment, directory in directories.items():
-        folders: dict[tuple[str, str], list[Path]] = defaultdict(list)
-        for item in read_items(directory):
-            if config.in_scope(environment, item.type):
-                folders[(item.type, item.name)].append(item.folder)
-        for (item_type, name), paths in folders.items():
-            if len(paths) < 2:
-                continue
-            for path in paths:
-                others = ", ".join(str(p.relative_to(directory)) for p in paths if p != path)
-                errors.append(
-                    Issue(
-                        path / ".platform",
-                        f"{item_type} {name!r} is also in {others}. fabric-cicd deploys only one "
-                        "of them; rename one.",
-                    )
-                )
     return errors
 
 
