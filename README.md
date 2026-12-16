@@ -19,7 +19,7 @@ Start a new repository from the [template](templates/fabric-repo/). It has the `
 In an existing repository with a fabric-cicd `config.yml`:
 
 ```bash
-uvx --from xebia-fabkit==0.9.0 fabkit validate
+uvx --from xebia-fabkit==0.10.0 fabkit validate
 ```
 
 ## Commands
