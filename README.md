@@ -41,18 +41,19 @@ Run fabkit from the repository root. `fabkit <command> --help` lists the flags.
 | Value shaped unlike its `find_value`, e.g. a GUID with a character missing | Deploys it | `validate` fails |
 | Same value in every environment | Deploys it | `validate` fails; use `_ALL_` if intended |
 | `find_value` that matches no file its filters select | Replaces nothing | `validate` fails |
-| Per-environment setting in `config.yml` that leaves out an environment | Ignores the setting there, e.g. deploys every item type | `validate` fails |
 | `parameter.yml` that `config.yml` does not reference | Ignores the file | `validate` fails |
-| No items in scope while `unpublish.skip` is `false` | Removes every item in scope from the workspace | `validate` fails |
-| Two items with the same `logicalId`, or the same type and name | Fails after login, or deploys only one | `validate` fails |
+| No items in scope while `unpublish.skip` is `false` or `null` | Removes every item in scope from the workspace | `validate` fails |
+| Two items with the same `logicalId` | Fails after login | `validate` fails |
 | VariableLibrary override with keys other than `name` and `value` | Fabric rejects the library | `validate` fails |
 | VariableLibrary without a value set for an environment | Activates the default value set | `validate` fails |
 | `semantic_model_binding` to a model that is not in the repository | Skips the binding | `validate` fails |
 | Connection ID the service principal cannot see | Publishes the item unbound and reports success | `deploy` stops before publishing |
-| Binding, value-set or unpublish warning during the deploy | Reports success | `deploy` fails |
+| Value-set, unpublish or `semantic_model_binding` warning during the deploy | Reports success | `deploy` fails |
 | Semantic model owned by someone else | Binding fails: only the owner can bind | `deploy --take-over-semantic-models` makes the deploy identity owner first |
 
 The checks also cover the templates under `extend` in `parameter.yml`.
+
+fabkit turns on two fabric-cicd feature flags on every run, so you do not need to list them under `features`. With `enable_strict_environment_mapping`, a per-environment setting in `config.yml` that leaves out an environment fails `validate`; map the environment to `null` to keep fabric-cicd's default. With `enable_strict_semantic_model_binding`, a semantic model that cannot be bound to its connection fails the deploy, and fabric-cicd stops there: the item types published after semantic models, such as reports, and the unpublish do not run.
 
 fabkit also requires `unpublish.skip` to be set explicitly, and every environment to map to a workspace in `core.workspace` or `core.workspace_id`. The GitHub Environments use the same names.
 

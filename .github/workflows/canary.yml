@@ -63,12 +63,12 @@ jobs:
           echo "${output}"
           [[ ${code} -eq 1 && "${output}" == *"Connection check failed"* ]]
 
-      - name: fabric-cicd binding warning fails the deploy
+      - name: fabric-cicd binding failure fails the deploy
         run: |
           set -uo pipefail
           output=$(uv run --project .. fabkit deploy --environment BINDING_WARNING --skip-connection-check 2>&1) && code=0 || code=$?
           echo "${output}"
-          [[ ${code} -eq 1 && "${output}" == *"warning treated as failure"* ]]
+          [[ ${code} -eq 1 && "${output}" == *"Semantic model connection binding failed"* ]]
 
       - name: Pause capacity
         if: always() && steps.login.outcome == 'success'
